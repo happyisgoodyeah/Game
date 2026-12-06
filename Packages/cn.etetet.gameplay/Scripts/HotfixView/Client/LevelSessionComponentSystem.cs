@@ -8,6 +8,7 @@ namespace ET.Client
     [FriendOf(typeof(Grid))]
     [FriendOf(typeof(Puzzle))]
     [FriendOf(typeof(GridView))]
+    [FriendOf(typeof(LevelCompletionComponent))]
     public static partial class LevelSessionComponentSystem
     {
         [EntitySystem]
@@ -18,6 +19,7 @@ namespace ET.Client
             self.IsLoading = false;
             self.IsReturning = false;
             self.IsCompleting = false;
+            self.IsCompleted = false;
         }
 
         public static LevelSessionComponent GetOrCreate(Scene scene)
@@ -29,13 +31,25 @@ namespace ET.Client
         /// <summary>
         /// 使未完成的加载失效，并释放本局的实体和游戏对象。
         /// </summary>
-        public static void ClearLevel(this LevelSessionComponent self)
+        public static void ClearLevel(this LevelSessionComponent self, bool keepCompletionView = false)
         {
             ++self.Version;
             Grid grid = self.CurrentGrid;
             self.CurrentGrid = default;
             self.IsLoading = false;
             self.IsCompleting = false;
+            self.IsCompleted = false;
+            if (!keepCompletionView)
+            {
+                // 会话清理只复位表现数据，不反向调用负责发起关卡加载的通关控制系统。
+                LevelCompletionComponent completion = self.Root().GetComponent<LevelCompletionComponent>();
+                if (completion != null)
+                {
+                    completion.IsBusy = false;
+                    completion.CompletedConfigId = 0;
+                    completion.View.Hide();
+                }
+            }
             if (grid == null)
             {
                 return;
@@ -50,7 +64,7 @@ namespace ET.Client
             grid.Dispose();
         }
 
-        public static async ETTask<bool> EnterLevelAsync(this LevelSessionComponent self, int configId)
+        public static async ETTask<bool> EnterLevelAsync(this LevelSessionComponent self, int configId, bool keepCompletionView = false)
         {
             if (self.IsLoading || self.IsReturning || self.IsCompleting)
             {
@@ -65,7 +79,7 @@ namespace ET.Client
                 return false;
             }
 
-            self.ClearLevel();
+            self.ClearLevel(keepCompletionView);
             self.IsLoading = true;
             long version = self.Version;
             EntityRef<LevelSessionComponent> sessionRef = self;
@@ -136,7 +150,7 @@ namespace ET.Client
                 self = sessionRef;
                 if (self != null && self.Version == version)
                 {
-                    self.ClearLevel();
+                    self.ClearLevel(keepCompletionView);
                 }
                 return false;
             }
@@ -179,6 +193,16 @@ namespace ET.Client
                 }
             }
             return true;
+        }
+
+        /// <summary>场景拼图输入独立于 uGUI 射线检测，结算和转场时也必须拒绝业务事件。</summary>
+        public static bool CanInteract(Scene scene)
+        {
+            LevelSessionComponent session = scene.Root().GetComponent<LevelSessionComponent>();
+            if (session == null || session.IsLoading || session.IsReturning || session.IsCompleting || session.IsCompleted)
+                return false;
+            LevelCompletionComponent completion = scene.Root().GetComponent<LevelCompletionComponent>();
+            return completion == null || !completion.IsBusy;
         }
 
         public static async ETTask ExitLevelAsync(this LevelSessionComponent self)

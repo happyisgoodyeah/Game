@@ -11,6 +11,7 @@ namespace ET
     {
         protected override async ETTask Run(Scene scene, ClickRotateEvent data)
         {
+            if (!LevelSessionComponentSystem.CanInteract(scene)) return;
             //拖拽的时候进行旋转操作
             if (data.Entity is PuzzleView puzzleView)
             {

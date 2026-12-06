@@ -2,6 +2,7 @@ using System;
 using UnityEngine;
 using YIUIFramework;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace ET.Client
 {
@@ -34,9 +35,10 @@ namespace ET.Client
         [YIUIInvoke(GameViewComponent.OnEventBackBtnClickInvoke)]
         private static async ETTask OnEventBackBtnClickInvoke(this GameViewComponent self)
         {
-            LevelSessionComponent session = LevelSessionComponentSystem.GetOrCreate(self.Root());
             self.UIView.Close();
-            await session.ExitLevelAsync();
+            var grid = self.Root().Children.FirstOrDefault(x => x.Value is Grid).Value;
+            grid.Dispose();
+            await YIUIMgrComponent.Inst.Root.OpenPanelAsync<GameMainPanelPanelComponent , EGameMainPanelPanelViewEnum>(EGameMainPanelPanelViewEnum.SelectLevelView);
         }
         #endregion YIUIEvent结束
     }

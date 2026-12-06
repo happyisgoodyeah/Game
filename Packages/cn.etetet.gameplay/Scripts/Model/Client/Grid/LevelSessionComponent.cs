@@ -11,5 +11,6 @@ namespace ET
         public bool IsLoading;
         public bool IsReturning;
         public bool IsCompleting;
+        public bool IsCompleted;
     }
 }

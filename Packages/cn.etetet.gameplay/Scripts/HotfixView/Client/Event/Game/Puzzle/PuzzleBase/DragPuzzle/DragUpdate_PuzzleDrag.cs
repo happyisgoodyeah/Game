@@ -18,6 +18,7 @@ namespace ET
         
         protected override async ETTask Run(Scene scene, DragUpdateEvent data)
         {
+            if (!LevelSessionComponentSystem.CanInteract(scene)) return;
             //是Puzzle拖拽事件
             if (data.Entity is PuzzleView puzzleView)
             {
